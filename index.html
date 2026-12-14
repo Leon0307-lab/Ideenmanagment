@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d1117">
+<title>Ideenmanagement</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--panel:#161b22;--line:#30363d;--text:#e6edf3;--muted:#8b949e;--green:#238636;--blue:#1f6feb;--red:#da3633}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#010409;border-bottom:1px solid var(--line);padding:20px max(20px,calc((100% - 1120px)/2))}
+.brand{font-size:22px;font-weight:750}.brand span{color:#7ee787}header p{margin:4px 0 0;color:var(--muted)}
+main{max-width:1120px;margin:28px auto;padding:0 20px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr);gap:22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;min-width:0}
+h1{font-size:23px;margin:0 0 6px}h2{font-size:18px;margin:0 0 14px}h3{margin:0 0 5px}
+.sub{color:var(--muted);margin:0 0 20px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input,textarea,select{width:100%;border:1px solid var(--line);background:#0d1117;color:var(--text);border-radius:7px;padding:10px 12px;font:inherit}
+textarea{min-height:100px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid #388bfd;outline-offset:2px}
+button{border:1px solid var(--line);border-radius:7px;padding:9px 13px;background:#21262d;color:var(--text);font:600 14px system-ui;cursor:pointer}
+button:hover{filter:brightness(1.13)}button:disabled{opacity:.5;cursor:not-allowed}
+button.primary{background:var(--green);border-color:#2ea043;color:#fff}
+button.danger{border-color:#8b3333;color:#ffb3ad}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.small{font-size:12px;color:var(--muted)}
+.notice{padding:11px 12px;border:1px solid #9e6a03;background:#2d2208;color:#f0d58c;border-radius:8px;font-size:13px;margin-top:12px}
+.error{color:#ff7b72;min-height:20px;font-size:13px}
+.success{color:#7ee787;min-height:20px;font-size:13px}
+.divider{border:0;border-top:1px solid var(--line);margin:20px 0}
+#authWrap{max-width:540px;margin:36px auto;padding:0 18px}
+.authPanel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
+.pin-dots{display:flex;justify-content:center;gap:10px;margin:10px 0 14px}
+.pin-dot{width:34px;height:40px;border:1px solid var(--line);border-radius:7px;display:grid;place-items:center;font-size:21px;background:#0d1117}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:310px;margin:12px auto}
+.keypad button{font-size:20px;min-height:48px}
+.signature-wrap{background:#fff;border-radius:8px;border:1px solid var(--line);overflow:hidden}
+#signaturePad{display:block;width:100%;height:150px;touch-action:none;cursor:crosshair}
+.idea{border:1px solid var(--line);border-radius:9px;padding:13px;margin-top:11px;background:#0d1117}
+.idea p{margin:5px 0;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.idea-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.idea-actions button{font-size:12px;padding:6px 9px}
+.empty{color:var(--muted);padding:18px 0}
+footer{max-width:1120px;margin:0 auto 30px;padding:0 20px;color:var(--muted);font-size:12px}
+.hidden{display:none!important}
+@media(max-width:780px){main{grid-template-columns:1fr}.row{grid-template-columns:1fr}.panel{padding:17px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">◈ Ideen<span>management</span></div>
+ <p>Interne Plattform zur Erfassung und Verwaltung von Ideen.</p>
+</header>
+
+<section id="authWrap">
+ <div class="authPanel" id="registerPanel">
+  <h1>Mitarbeiterregistrierung</h1>
+  <p class="sub">Erstelle zuerst dein Mitarbeiterkonto.</p>
+  <form id="registerForm" novalidate>
+   <label for="regEmployee">Mitarbeiternummer *</label>
+   <div class="row">
+    <input id="regEmployee" autocomplete="off" autocapitalize="characters" maxlength="11" placeholder="EMP-DE-7K42" required>
+    <button type="button" id="scanRegister">Ausweis scannen</button>
+   </div>
+   <video id="registerVideo" class="hidden" playsinline style="width:100%;margin-top:10px;border-radius:8px;background:#000"></video>
+   <div class="row">
+    <div><label for="regFirst">Vorname *</label><input id="regFirst" autocomplete="given-name" required></div>
+    <div><label for="regLast">Nachname *</label><input id="regLast" autocomplete="family-name" required></div>
+   </div>
+   <label>Persönliche PIN – 6 Ziffern *</label>
+   <div class="pin-dots" id="regPinDots" aria-label="PIN noch nicht eingegeben">
+    <span class="pin-dot">○</span><span class="pin-dot">○</span><span class="pin-dot">○</span><span class="pin-dot">○</span><span class="pin-dot">○</span><span class="pin-dot">○</span>
+   </div>
+   <div class="actions" style="justify-content:center">
+    <button type="button" id="setPinOne" class="primary">PIN eingeben</button>
+    <button type="button" id="setPinTwo">PIN wiederholen</button>
+   </div>
+   <p class="small" id="pinStepLabel" style="text-align:center">Bitte zuerst „PIN eingeben“ wählen.</p>
+   <label>Unterschrift *</label>
+   <div class="signature-wrap"><canvas id="signaturePad" width="900" height="250"></canvas></div>
+   <div class="actions"><button type="button" id="clearSignature">Unterschrift löschen</button></div>
+   <p class="small">Unterschreibe mit Finger oder Apple Pencil im weißen Feld.</p>
+   <p id="registerError" class="error" role="alert"></p>
+   <button class="primary" type="submit" style="width:100%">Registrierung abschließen</button>
+  </form>
+  <hr class="divider">
+  <p class="small">Bereits registriert? <button type="button" id="goLogin">Zur Anmeldung</button></p>
+ </div>
+
+ <div class="authPanel hidden" id="loginPanel">
+  <h1>Mitarbeiteranmeldung</h1>
+  <p class="sub">Melde dich mit deiner Mitarbeiternummer und PIN an.</p>
+  <label for="loginEmployee">Mitarbeiternummer</label>
+  <div class="row">
+   <input id="loginEmployee" autocomplete="off" autocapitalize="characters" maxlength="11" placeholder="EMP-DE-7K42">
+   <button type="button" id="scanLogin">Ausweis scannen</button>
+  </div>
+  <video id="loginVideo" class="hidden" playsinline style="width:100%;margin-top:10px;border-radius:8px;background:#000"></video>
+  <label>6-stellige PIN</label>
+  <div class="pin-dots" id="loginPinDots">
+   <span class="pin-dot">○</span><span class="pin-dot">○</span><span class="pin-dot">○</span><span class="pin-dot">○</span><span class="pin-dot">○</span><span class="pin-dot">○</span>
+  </div>
+  <div class="keypad" id="loginKeypad">
+   <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
+   <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
+   <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
+   <button type="button" data-key="clear">C</button><button type="button" data-key="0">0</button><button type="button" data-key="back">⌫</button>
+  </div>
+  <p id="loginError" class="error" role="alert"></p>
+  <button type="button" class="primary" id="loginButton" style="width:100%">Anmelden</button>
+  <hr class="divider">
+  <p class="small">Noch kein Konto? <button type="button" id="goRegister">Mitarbeiter registrieren</button></p>
+ </div>
+</section>
+
+<main id="appMain" class="hidden">
+ <section class="panel">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+   <h1 id="formHeading">Neue Idee erstellen</h1><span class="small" id="signedInUser"></span>
+  </div>
+  <p class="sub">Halte Programmierideen fest und plane die nächsten Schritte.</p>
+  <form id="ideaForm">
+   <label for="ideaTitle">Überschrift / Projektname *</label>
+   <input id="ideaTitle" maxlength="120" required placeholder="z. B. Aufgaben-App">
+   <label for="ideaDescription">Die Idee</label>
+   <textarea id="ideaDescription" placeholder="Was soll programmiert werden?"></textarea>
+   <label for="ideaFeatures">Geplante Funktionen</label>
+   <textarea id="ideaFeatures" placeholder="Eine Funktion pro Zeile"></textarea>
+   <div class="row">
+    <div><label for="ideaRepo">GitHub-Repository / Link</label><input id="ideaRepo" type="url" placeholder="https://github.com/..."></div>
+    <div><label for="ideaStatus">Projektstatus</label>
+     <select id="ideaStatus">
+      <option>Idee</option><option>Geplant</option><option>In Bearbeitung</option><option>In Prüfung</option><option>Abgeschlossen</option><option>Zurückgestellt</option>
+     </select>
+    </div>
+   </div>
+   <label for="ideaNotes">Notizen / To-dos</label>
+   <textarea id="ideaNotes" placeholder="Weitere Gedanken und nächste Schritte"></textarea>
+   <div class="actions">
+    <button class="primary" type="submit" id="saveIdea">Idee speichern</button>
+    <button type="button" id="openPdf">PDF in neuem Tab öffnen</button>
+    <button type="button" id="clearIdeaForm">Felder leeren</button>
+   </div>
+   <p class="small">Keine Passwörter oder API-Schlüssel in Ideen oder Notizen speichern. Verwende dafür einen sicheren Passwortmanager.</p>
+  </form>
+ </section>
+ <aside class="panel">
+  <h2>Meine Ideen <span id="ideaCount" class="small">(0)</span></h2>
+  <input id="ideaSearch" placeholder="Ideen durchsuchen …" aria-label="Ideen durchsuchen">
+  <div id="ideaList" class="empty">Noch keine Ideen gespeichert.</div>
+  <hr class="divider">
+  <h2>Datensicherung</h2>
+  <p class="small">Exportiere Ideen als JSON-Datei oder importiere eine Sicherung.</p>
+  <div class="actions">
+   <button type="button" id="exportIdeas">JSON exportieren</button>
+   <button type="button" id="importIdeas">JSON importieren</button>
+   <input id="importFile" type="file" accept=".json,application/json" class="hidden">
+  </div>
+  <hr class="divider">
+  <button type="button" class="danger" id="logout">Abmelden</button>
+ </aside>
+</main>
+<footer>Ideenmanagement · Lokale Browser-Version. Mitarbeiterkonten und Ideen werden auf diesem Gerät im Browser gespeichert.</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const ACCOUNT_KEY = "ideenmanagement_accounts_v2";
+const IDEAS_KEY = "ideenmanagement_ideas_v2";
+let currentAccount = null;
+let editingId = null;
+let pinMode = "first";
+let pinFirst = "";
+let pinSecond = "";
+let loginPin = "";
+let activeScanner = null;
+
+function readJSON(key, fallback) {
+ try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v ?? fallback; }
+ catch { return fallback; }
+}
+function getAccounts(){ const a=readJSON(ACCOUNT_KEY,[]); return Array.isArray(a)?a:[]; }
+function saveAccounts(a){ localStorage.setItem(ACCOUNT_KEY,JSON.stringify(a)); }
+function getIdeas(){ const a=readJSON(IDEAS_KEY,[]); return Array.isArray(a)?a:[]; }
+function saveIdeas(a){ localStorage.setItem(IDEAS_KEY,JSON.stringify(a)); }
+function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+function normalizeEmployee(value) {
+ const raw=String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ if(raw.startsWith("EMPDE")) return "EMP-DE-"+raw.slice(5,9);
+ return String(value||"").toUpperCase().replace(/[^A-Z0-9-]/g,"").slice(0,11);
+}
+["regEmployee","loginEmployee"].forEach(id=>{
+ $(id).addEventListener("input",e=>{
+  const before=e.target.value, pos=e.target.selectionStart;
+  e.target.value=normalizeEmployee(before);
+  const next=Math.min(e.target.value.length,pos+(e.target.value.length-before.length));
+  try{e.target.setSelectionRange(next,next)}catch{}
+ });
+});
+
+function showPanel(which){
+ $("registerPanel").classList.toggle("hidden",which!=="register");
+ $("loginPanel").classList.toggle("hidden",which!=="login");
+ $("authWrap").classList.remove("hidden");
+ $("appMain").classList.add("hidden");
+}
+$("goLogin").addEventListener("click",()=>showPanel("login"));
+$("goRegister").addEventListener("click",()=>showPanel("register"));
+
+function updateDots(elementId,value){
+ [...$(elementId).children].forEach((el,i)=>el.textContent=i<value.length?"●":"○");
+}
+function setPinMode(mode){
+ pinMode=mode;
+ $("pinStepLabel").textContent=mode==="first"?"PIN-Eingabe: Bitte die erste PIN eingeben.":"PIN-Wiederholung: Bitte dieselbe PIN erneut eingeben.";
+}
+$("setPinOne").addEventListener("click",()=>setPinMode("first"));
+$("setPinTwo").addEventListener("click",()=>setPinMode("second"));
+document.querySelectorAll("#registerPanel").forEach(panel=>{
+ const keypad=document.createElement("div");
+ keypad.className="keypad";
+ keypad.id="registerKeypad";
+ keypad.innerHTML='<button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="clear">C</button><button type="button" data-key="0">0</button><button type="button" data-key="back">⌫</button>';
+ $("pinStepLabel").after(keypad);
+});
+$("registerKeypad").addEventListener("click",e=>{
+ const k=e.target.dataset.key;if(!k)return;
+ let v=pinMode==="first"?pinFirst:pinSecond;
+ if(k==="clear")v="";
+ else if(k==="back")v=v.slice(0,-1);
+ else if(v.length<6)v+=k;
+ if(pinMode==="first")pinFirst=v;else pinSecond=v;
+ updateDots("regPinDots",v);
+});
+
+const sig=$("signaturePad"),sigCtx=sig.getContext("2d");
+sigCtx.strokeStyle="#111";sigCtx.lineWidth=5;sigCtx.lineCap="round";sigCtx.lineJoin="round";
+let drawing=false,hasSignature=false;
+function sigPoint(e){const r=sig.getBoundingClientRect();return{x:(e.clientX-r.left)*sig.width/r.width,y:(e.clientY-r.top)*sig.height/r.height};}
+sig.addEventListener("pointerdown",e=>{drawing=true;hasSignature=true;sig.setPointerCapture(e.pointerId);const p=sigPoint(e);sigCtx.beginPath();sigCtx.moveTo(p.x,p.y);});
+sig.addEventListener("pointermove",e=>{if(!drawing)return;const p=sigPoint(e);sigCtx.lineTo(p.x,p.y);sigCtx.stroke();});
+["pointerup","pointercancel","lostpointercapture"].forEach(ev=>sig.addEventListener(ev,()=>drawing=false));
+$("clearSignature").addEventListener("click",()=>{sigCtx.clearRect(0,0,sig.width,sig.height);hasSignature=false;});
+
+async function derivePinHash(pin,salt){
+ if(!crypto.subtle||!crypto.getRandomValues) throw new Error("Sichere Kryptografie ist nicht verfügbar. Öffne die Seite über HTTPS.");
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:150000,hash:"SHA-256"},key,256);
+ return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+function makeSalt(){const a=new Uint8Array(16);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,"0")).join("");}
+
+$("registerForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const err=$("registerError");err.textContent="";
+ const employee=normalizeEmployee($("regEmployee").value);
+ const first=$("regFirst").value.trim(),last=$("regLast").value.trim();
+ if(!/^EMP-DE-[A-Z0-9]{4}$/.test(employee)){err.textContent="Mitarbeiternummer bitte im Format EMP-DE-7K42 eingeben.";return;}
+ if(!first||!last){err.textContent="Bitte Vor- und Nachnamen eingeben.";return;}
+ if(pinFirst.length!==6||pinSecond.length!==6){err.textContent="Bitte beide PIN-Felder mit jeweils 6 Ziffern ausfüllen.";return;}
+ if(pinFirst!==pinSecond){err.textContent="Die beiden PIN-Eingaben stimmen nicht überein.";return;}
+ if(!hasSignature){err.textContent="Bitte unterschreibe im Unterschriftenfeld.";return;}
+ const accounts=getAccounts();
+ if(accounts.some(a=>a.employee===employee)){err.textContent="Diese Mitarbeiternummer ist auf diesem Gerät bereits registriert.";return;}
+ try{
+  const salt=makeSalt(),pinHash=await derivePinHash(pinFirst,salt);
+  const account={employee,first,last,salt,pinHash,signature:sig.toDataURL("image/png"),registeredAt:new Date().toISOString()};
+  accounts.push(account);saveAccounts(accounts);
+  $("registerForm").reset();sigCtx.clearRect(0,0,sig.width,sig.height);hasSignature=false;
+  pinFirst="";pinSecond="";updateDots("regPinDots","");
+  $("loginEmployee").value=employee;loginPin="";updateDots("loginPinDots","");
+  showPanel("login");$("loginError").textContent="Registrierung erfolgreich. Bitte melde dich mit deiner PIN an.";
+ }catch(ex){err.textContent=ex.message||"Registrierung konnte nicht gespeichert werden.";}
+});
+
+$("loginKeypad").addEventListener("click",e=>{
+ const k=e.target.dataset.key;if(!k)return;
+ if(k==="clear")loginPin="";
+ else if(k==="back")loginPin=loginPin.slice(0,-1);
+ else if(loginPin.length<6)loginPin+=k;
+ updateDots("loginPinDots",loginPin);
+});
+$("loginButton").addEventListener("click",async()=>{
+ const err=$("loginError");err.textContent="";
+ const employee=normalizeEmployee($("loginEmployee").value);
+ if(!/^EMP-DE-[A-Z0-9]{4}$/.test(employee)){err.textContent="Bitte eine gültige Mitarbeiternummer eingeben oder scannen.";return;}
+ if(loginPin.length!==6){err.textContent="Bitte die vollständige 6-stellige PIN eingeben.";return;}
+ const account=getAccounts().find(a=>a.employee===employee);
+ if(!account){err.textContent="Kein Konto mit dieser Mitarbeiternummer gefunden.";return;}
+ try{
+  const candidate=await derivePinHash(loginPin,account.salt);
+  if(candidate!==account.pinHash){loginPin="";updateDots("loginPinDots","");err.textContent="Die PIN ist nicht korrekt.";return;}
+  currentAccount=account;
+  $("authWrap").classList.add("hidden");$("appMain").classList.remove("hidden");
+  $("signedInUser").textContent=`Angemeldet: ${account.first} ${account.last} · ${account.employee}`;
+  renderIdeas();
+ }catch(ex){err.textContent=ex.message||"Anmeldung konnte nicht geprüft werden.";}
+});
+
+async function startScan(videoId,inputId,buttonId){
+ const video=$(videoId),btn=$(buttonId);
+ if(activeScanner){activeScanner.getTracks().forEach(t=>t.stop());activeScanner=null;video.classList.add("hidden");btn.textContent="Ausweis scannen";return;}
+ if(!("BarcodeDetector" in window)){alert("Dieser Browser unterstützt den integrierten Barcode-Scan nicht. Bitte Mitarbeiternummer manuell eingeben.");return;}
+ if(!navigator.mediaDevices?.getUserMedia){alert("Kamerazugriff ist nicht verfügbar. Öffne die GitHub-Pages-Seite über HTTPS und erlaube die Kamera.");return;}
+ try{
+  const detector=new BarcodeDetector({formats:["qr_code","code_128","code_39"]});
+  activeScanner=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+  video.srcObject=activeScanner;video.classList.remove("hidden");await video.play();btn.textContent="Scan beenden";
+  const scan=async()=>{
+   if(!activeScanner)return;
+   try{
+    const codes=await detector.detect(video);
+    if(codes.length){
+     $(inputId).value=normalizeEmployee(codes[0].rawValue);
+     activeScanner.getTracks().forEach(t=>t.stop());activeScanner=null;video.classList.add("hidden");btn.textContent="Ausweis scannen";return;
+    }
+   }catch{}
+   if(activeScanner)requestAnimationFrame(scan);
+  };
+  requestAnimationFrame(scan);
+ }catch(ex){if(activeScanner){activeScanner.getTracks().forEach(t=>t.stop());activeScanner=null;}video.classList.add("hidden");btn.textContent="Ausweis scannen";alert("Kamera konnte nicht gestartet werden. Bitte Kamerazugriff erlauben.");}
+}
+$("scanRegister").addEventListener("click",()=>startScan("registerVideo","regEmployee","scanRegister"));
+$("scanLogin").addEventListener("click",()=>startScan("loginVideo","loginEmployee","scanLogin"));
+
+function currentIdeaValues(){return{
+ title:$("ideaTitle").value.trim(),description:$("ideaDescription").value.trim(),
+ features:$("ideaFeatures").value.trim(),repo:$("ideaRepo").value.trim(),
+ status:$("ideaStatus").value,notes:$("ideaNotes").value.trim()
+};}
+function clearIdeaForm(){
+ $("ideaForm").reset();editingId=null;$("formHeading").textContent="Neue Idee erstellen";$("saveIdea").textContent="Idee speichern";
+}
+function renderIdeas(){
+ const ideas=getIdeas(),q=$("ideaSearch").value.toLowerCase();
+ const visible=ideas.filter(x=>[x.title,x.description,x.features,x.repo,x.status,x.notes].join(" ").toLowerCase().includes(q));
+ $("ideaCount").textContent=`(${ideas.length})`;
+ if(!visible.length){$("ideaList").className="empty";$("ideaList").textContent=ideas.length?"Keine passenden Ideen gefunden.":"Noch keine Ideen gespeichert.";return;}
+ $("ideaList").className="";
+ $("ideaList").innerHTML=visible.map(x=>`<article class="idea">
+ <h3>${escapeHTML(x.title)}</h3><p>${escapeHTML(x.status||"Idee")}</p><p>${escapeHTML(x.description||"Keine Beschreibung")}</p>
+ <div class="idea-actions"><button data-edit="${escapeHTML(x.id)}">Bearbeiten</button><button data-pdf="${escapeHTML(x.id)}">PDF öffnen</button><button class="danger" data-delete="${escapeHTML(x.id)}">Löschen</button></div></article>`).join("");
+}
+$("ideaForm").addEventListener("submit",e=>{
+ e.preventDefault();const v=currentIdeaValues();if(!v.title)return;
+ const ideas=getIdeas();
+ if(editingId){const i=ideas.findIndex(x=>x.id===editingId);if(i>=0)ideas[i]={...ideas[i],...v,updated:new Date().toISOString()};}
+ else ideas.unshift({...v,id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),created:new Date().toLocaleDateString("de-DE"),owner:currentAccount.employee});
+ try{saveIdeas(ideas);renderIdeas();clearIdeaForm();}catch(ex){alert("Speichern fehlgeschlagen. Möglicherweise ist der lokale Browserspeicher voll.");}
+});
+$("ideaList").addEventListener("click",e=>{
+ const id=e.target.dataset.edit||e.target.dataset.pdf||e.target.dataset.delete;if(!id)return;
+ const ideas=getIdeas(),item=ideas.find(x=>x.id===id);if(!item)return;
+ if(e.target.dataset.edit){
+  $("ideaTitle").value=item.title||"";$("ideaDescription").value=item.description||"";$("ideaFeatures").value=item.features||"";
+  $("ideaRepo").value=item.repo||"";$("ideaStatus").value=item.status||"Idee";$("ideaNotes").value=item.notes||"";
+  editingId=id;$("formHeading").textContent="Idee bearbeiten";$("saveIdea").textContent="Änderungen speichern";window.scrollTo({top:0,behavior:"smooth"});
+ }else if(e.target.dataset.pdf){openPdf(item);}
+ else if(e.target.dataset.delete&&confirm("Diese Idee wirklich löschen?")){saveIdeas(ideas.filter(x=>x.id!==id));renderIdeas();}
+});
+function safeHttpUrl(value){try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)?u.href:null;}catch{return null;}}
+function pdfDocument(x){
+ const repo=safeHttpUrl(x.repo);
+ const features=(x.features||"").split("\n").filter(Boolean).map(t=>`<li>${escapeHTML(t)}</li>`).join("");
+ return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${escapeHTML(x.title)}</title>
+ <style>body{font:15px/1.6 Arial,sans-serif;color:#20242a;max-width:850px;margin:40px auto;padding:0 28px}h1{font-size:28px;border-bottom:2px solid #333;padding-bottom:12px}h2{font-size:18px;margin-top:26px}pre{white-space:pre-wrap;font:inherit}.meta{color:#666;font-size:13px}a{overflow-wrap:anywhere}@media print{body{margin:18mm auto;padding:0}}</style></head><body>
+ <p class="meta">IDEENMANAGEMENT · PROJEKTNOTIZ</p><h1>${escapeHTML(x.title)}</h1>
+ <p class="meta">Status: ${escapeHTML(x.status||"Idee")} · Erstellt: ${escapeHTML(x.created||"")}</p>
+ <h2>Die Idee</h2><pre>${escapeHTML(x.description||"—")}</pre>
+ <h2>Geplante Funktionen</h2>${features?`<ul>${features}</ul>`:"<p>—</p>"}
+ <h2>GitHub-Repository</h2><p>${repo?`<a href="${escapeHTML(repo)}">${escapeHTML(repo)}</a>`:"—"}</p>
+ <h2>Notizen / To-dos</h2><pre>${escapeHTML(x.notes||"—")}</pre>
+ <p class="meta">Erstellt mit Ideenmanagement. Mitarbeiter-PINs und Unterschriften werden nicht in den PDF-Export übernommen.</p>
+ <script>window.addEventListener("load",()=>setTimeout(()=>window.print(),350));<\/script></body></html>`;
+}
+function openPdf(x){
+ const w=window.open("about:blank","_blank");
+ if(!w){alert("Pop-up wurde blockiert. Bitte Pop-ups für diese Seite erlauben.");return;}
+ w.document.open();w.document.write(pdfDocument(x));w.document.close();
+}
+$("openPdf").addEventListener("click",()=>{
+ const v=currentIdeaValues();if(!v.title){alert("Bitte zuerst einen Projektnamen eintragen.");$("ideaTitle").focus();return;}
+ openPdf({...v,created:new Date().toLocaleDateString("de-DE")});
+});
+$("clearIdeaForm").addEventListener("click",clearIdeaForm);
+$("ideaSearch").addEventListener("input",renderIdeas);
+$("exportIdeas").addEventListener("click",()=>{
+ const blob=new Blob([JSON.stringify(getIdeas(),null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="ideenmanagement-sicherung.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$("importIdeas").addEventListener("click",()=>$("importFile").click());
+$("importFile").addEventListener("change",async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  if(!Array.isArray(data)||!data.every(x=>x&&typeof x.title==="string"))throw new Error();
+  if(confirm(`${data.length} Ideen importieren? Vorhandene Ideen werden ersetzt.`)){saveIdeas(data);renderIdeas();}
+ }catch{alert("Die Datei ist keine gültige Ideenmanagement-Sicherung.");}
+ e.target.value="";
+});
+$("logout").addEventListener("click",()=>{currentAccount=null;loginPin="";updateDots("loginPinDots","");$("loginEmployee").value="";showPanel("login");});
+if(!window.isSecureContext || !crypto.subtle){
+ $("registerError").textContent="Hinweis: Für sichere PIN-Verarbeitung bitte diese Seite über GitHub Pages (HTTPS) öffnen.";
+}
+</script>
+</body>
+</html>
